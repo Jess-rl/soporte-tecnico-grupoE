@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Soporte Técnico — Grupo E</title>
+    <!-- Hoja de estilos general del sistema -->
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <main class="contenedor">
+        <h1>Sistema de Gestión de Mantenimiento y Soporte Técnico</h1>
+
+        <!-- Navegación principal hacia los módulos del sistema -->
+        <nav class="nav-principal">
+            <a href="index.html" class="activo">Inicio</a>
+            <a href="vistas/clientes/registrar_clientes.php">Clientes</a>
+            <a href="vistas/equipos/registrar_equipos.php">Equipos</a>
+            <a href="vistas/tickets/registrar_tickets.php">Tickets</a>
+        </nav>
+
+        <!-- Presentación breve del propósito de la aplicación -->
+        <p class="intro-inicio">
+            Aplicación web para llevar el control de clientes, equipos ingresados a revisión o reparación,
+            y el historial de diagnósticos y estados de cada ticket de soporte técnico.
+        </p>
+
+        <!-- Tarjetas de acceso directo a cada módulo -->
+        <h2>Accesos rápidos</h2>
+        <div class="tarjetas-modulos">
+            <a class="tarjeta-modulo" href="vistas/clientes/registrar_clientes.php">
+                <strong>Clientes</strong>
+                <span>Registra personas, busca por cédula o nombre y consulta los equipos asociados.</span>
+            </a>
+            <a class="tarjeta-modulo" href="vistas/equipos/registrar_equipos.php">
+                <strong>Equipos</strong>
+                <span>Da de alta equipos vinculados a un cliente, filtra por propietario o abre un ticket.</span>
+            </a>
+            <a class="tarjeta-modulo" href="vistas/tickets/registrar_tickets.php">
+                <strong>Tickets</strong>
+                <span>Abre órdenes de soporte, filtra por estado y entra al seguimiento de cada caso.</span>
+            </a>
+        </div>
+
+        <hr class="separador">
+
+        <!-- Flujo básico de uso del sistema -->
+        <h2>Flujo de trabajo</h2>
+        <ol class="lista-flujo">
+            <li>Registra al cliente en el módulo de Clientes.</li>
+            <li>Registra su equipo y asígnalo a ese cliente en el módulo de Equipos.</li>
+            <li>Abre un ticket para el equipo con la falla reportada (solo puede haber un ticket activo por equipo a la vez).</li>
+            <li>Desde el seguimiento del ticket, registra el diagnóstico o avance y actualiza el estado hasta "Entregado".</li>
+        </ol>
+
+        <!-- Referencia rápida de los estados del ciclo de soporte -->
+        <p class="nota-estados">
+            <strong>Estados del ticket:</strong> Recibido, En diagnóstico, En reparación, Listo para entrega y Entregado.
+        </p>
+    </main>
+</body>
+</html>

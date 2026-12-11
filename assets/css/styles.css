@@ -1,0 +1,308 @@
+/* ============================================================================
+    Archivo: assets/css/styles.css
+    Propósito: Estilos base limpios y legibles para formularios y tablas (RNF-01)
+   ============================================================================ */
+
+/* Aplica caja de borde uniforme a todos los elementos */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* Fondo general y tipografía limpia del sistema */
+body {
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    margin: 0;
+    padding: 20px 14px;
+    background-color: #eef2f7;
+    color: #1f2937;
+    line-height: 1.5;
+}
+
+/* Contenedor principal centrado */
+.contenedor {
+    max-width: 960px;
+    margin: 0 auto;
+    background-color: #ffffff;
+    padding: 24px 26px;
+    border: 1px solid #dbe2ea;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+/* Barra de navegación principal */
+.nav-principal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.nav-principal a {
+    padding: 7px 14px;
+    text-decoration: none;
+    color: #1d4ed8;
+    font-weight: 600;
+    border-radius: 6px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Resalta enlace activo y paso del ratón */
+.nav-principal a:hover {
+    background-color: #eff6ff;
+    color: #1e40af;
+}
+
+.nav-principal a.activo {
+    background-color: #1d4ed8;
+    color: #ffffff;
+}
+
+/* Campos de formulario */
+.campo {
+    margin-bottom: 14px;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+input[type="text"],
+input[type="email"] {
+    width: 100%;
+    max-width: 420px;
+    padding: 8px 10px;
+    border: 1px solid #9ca3af;
+    border-radius: 6px;
+}
+
+button {
+    padding: 8px 14px;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+/* Tablas de datos */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+}
+
+th, td {
+    border: 1px solid #d1d5db;
+    padding: 8px 10px;
+    text-align: left;
+}
+
+th {
+    background-color: #e5e7eb;
+}
+
+/* Mensajes de alerta */
+.alerta {
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+}
+
+.alerta-ok {
+    background-color: #ecfdf5;
+    border-color: #6ee7b7;
+}
+
+.alerta-error {
+    background-color: #fef2f2;
+    border-color: #fca5a5;
+}
+
+/* ----------------------------------------------------------------------------
+   Parte 3: estilos para listas desplegables, áreas de texto, detalle del
+   ticket y etiquetas de color según el estado
+   ---------------------------------------------------------------------------- */
+
+select,
+textarea {
+    width: 100%;
+    max-width: 420px;
+    padding: 8px 10px;
+    border: 1px solid #9ca3af;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: inherit;
+}
+
+/* El filtro de las tablas va en una sola línea, no a todo el ancho */
+form[method="GET"] select {
+    width: auto;
+}
+
+/* Tres columnas con los datos de cliente, equipo y ticket */
+.detalle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.detalle > div {
+    flex: 1 1 220px;
+    padding: 10px 12px;
+    background-color: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+}
+
+.detalle h3 {
+    margin-top: 0;
+}
+
+/* Etiqueta de estado del ticket */
+.estado {
+    display: inline-block;
+    padding: 3px 9px;
+    font-size: 0.85em;
+    font-weight: bold;
+    border-radius: 999px;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.estado-recibido           { background-color: #e5e7eb; color: #374151; }
+.estado-en-diagnostico     { background-color: #fef3c7; color: #92400e; }
+.estado-en-reparacion      { background-color: #dbeafe; color: #1e40af; }
+.estado-listo-para-entrega { background-color: #d1fae5; color: #065f46; }
+.estado-entregado          { background-color: #1f2937; color: #ffffff; }
+
+/* ----------------------------------------------------------------------------
+   Estilos de portada y tarjetas de módulos (se adapta a pantalla dividida)
+   ---------------------------------------------------------------------------- */
+
+/* Cabecera de bienvenida en index.html */
+.encabezado-inicio {
+    padding: 18px 20px;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+}
+
+.encabezado-inicio h1 {
+    margin: 6px 0 8px;
+    font-size: 1.55rem;
+    color: #0f172a;
+}
+
+.etiqueta-grupo {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #1d4ed8;
+    background-color: #dbeafe;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+.intro-inicio {
+    margin: 0;
+    color: #334155;
+    font-size: 0.96rem;
+}
+
+/* Tarjetas de acceso rápido a módulos */
+.tarjetas-modulos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin-top: 12px;
+    margin-bottom: 20px;
+}
+
+.tarjeta-modulo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    background-color: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #1e293b;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.tarjeta-modulo:hover {
+    transform: translateY(-2px);
+    border-color: #2563eb;
+    background-color: #ffffff;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.12);
+}
+
+.badge-modulo {
+    align-self: flex-start;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #1e40af;
+    background-color: #e0e7ff;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.tarjeta-modulo strong {
+    font-size: 1.05rem;
+    color: #0f172a;
+}
+
+.tarjeta-modulo span:not(.badge-modulo):not(.ir-modulo) {
+    font-size: 0.9rem;
+    color: #475569;
+    flex-grow: 1;
+}
+
+.ir-modulo {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #1d4ed8;
+    margin-top: 4px;
+}
+
+/* Separador y lista de pasos del flujo */
+.separador {
+    border: 0;
+    border-top: 1px solid #e2e8f0;
+    margin: 20px 0;
+}
+
+.lista-flujo {
+    padding-left: 20px;
+    margin: 10px 0 18px;
+    color: #334155;
+}
+
+.lista-flujo li {
+    margin-bottom: 7px;
+}
+
+/* Bloque inferior con los chips de estados */
+.nota-estados {
+    padding: 14px 16px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #1d4ed8;
+    border-radius: 6px;
+}
+
+.chips-estados {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
