@@ -1,66 +1,82 @@
 # Sistema de Gestión de Mantenimiento de Equipos y Soporte Técnico
 
-Proyecto universitario del **Grupo E** para el desarrollo de un sistema web de gestión de mantenimiento de equipos y soporte técnico con PHP y MySQL (PDO). Este repositorio reúne el avance acumulado hasta la **Parte 4**:
+Aplicación web académica desarrollada por el **Grupo E** con **PHP** y **MySQL/MariaDB** usando **PDO** (PHP Data Objects). El sistema gestiona el ciclo completo de atención técnica de un taller o área de soporte: desde registrar al cliente y su equipo hasta abrir un ticket, registrar diagnósticos/avances, cambiar estados y cerrar el caso conservando su historial.
 
-- **Parte 1:** Definición de alcance, requerimientos, diseño detallado del software y primera bitácora.
-- **Parte 2:** Estructura del proyecto `soporte_tecnico/`, script de base de datos, conexión PDO, módulo inicial de clientes y documentación de la etapa.
-- **Parte 3:** Flujo completo de equipos, tickets y seguimiento de diagnósticos/estados, menú compartido, utilidades y mejoras de interfaz/validación.
-- **Parte 4:** Tolerancia a fallos, manejo centralizado de errores, transacciones seguras con `rollBack()`, refuerzo de validaciones, plan de pruebas y documentación final de entrega.
+---
 
-## Avances por entrega
+## Tabla de contenidos
 
-### Parte 1: Definición y diseño inicial
-- **Alcance y requerimientos:** Definición de límites del sistema y levantamiento de requisitos funcionales y no funcionales (`Documento_Alcance.docx` y `Documento_Requerimientos.docx`).
-- **Diseño detallado:** Arquitectura y lineamientos iniciales del software (`Diseño_Detallado_Software.docx`).
-- **Seguimiento:** Primera bitácora de trabajo y coordinación del Grupo E (`BIT_01_GRUPO-E_06122026.docx`).
+1. [Cómo funciona el sistema por dentro](#cómo-funciona-el-sistema-por-dentro)
+2. [Modelo relacional y reglas de negocio](#modelo-relacional-y-reglas-de-negocio)
+3. [Estructura de carpetas y responsabilidad de cada archivo](#estructura-de-carpetas-y-responsabilidad-de-cada-archivo)
+4. [Recorrido técnico del flujo (petición, lógica y base de datos)](#recorrido-técnico-del-flujo-petición-lógica-y-base-de-datos)
+5. [Manejo de errores, transacciones y validación](#manejo-de-errores-transacciones-y-validación)
+6. [Despliegue en entorno local (Laragon / XAMPP)](#despliegue-en-entorno-local-laragon--xampp)
+7. [Guía de pruebas funcionales](#guía-de-pruebas-funcionales)
 
-### Parte 2: Base de datos, conexión y primer avance de código
-- **Estructura del proyecto:** Organización de carpetas en `soporte_tecnico/` (`assets/`, `bd/`, `config/`, `logica/`, `vistas/` e `index.html`).
-- **Base de datos y conexión:** Creación del script SQL (`bd/bd_soporte_tecnico.sql`) y configuración de conexión mediante PDO (`config/conexion.php`).
-- **Módulo inicial de clientes:** Vista de registro y consulta (`vistas/clientes/registrar_clientes.php`), funciones CRUD (`logica/clientes_crud.php`), hojas de estilo (`assets/css/styles.css`) y validaciones en el cliente (`assets/js/validaciones.js`).
-- **Documentación de la etapa:** Avance del artículo (`Avance_Articulo_Parte2.docx`), guía de entorno (`Instrucciones del IDE.docx`) y segunda bitácora (`BIT_02_GRUPO-E_07122026.docx`).
+---
 
-### Parte 3: Continuación del flujo (cliente → equipo → ticket → seguimiento)
-- **Módulo de equipos:** Registro de equipos vinculados a un cliente, filtrado por cliente y enlace directo para abrir ticket (`logica/equipos_crud.php`, `vistas/equipos/registrar_equipos.php`).
-- **Módulo de tickets:** Apertura de tickets asociados a un equipo, listado con filtro por estado y regla de un solo ticket abierto por equipo a la vez (`logica/tickets_crud.php`, `vistas/tickets/registrar_tickets.php`).
-- **Seguimiento y cambio de estado:** Vista de detalle con datos del cliente y del equipo, registro de diagnósticos y avances en `Diagnosticos`, cambio de estado hasta *Entregado* (registra fecha de cierre y bloquea nuevas modificaciones) e historial cronológico (`vistas/tickets/seguimiento_ticket.php`).
-- **Código compartido:** Menú común de navegación con detección de vista activa (`vistas/compartido/menu.php`) y constantes de estados más funciones auxiliares como `e()` y `claseEstado()` (`logica/utilidades.php`).
-- **Ajustes sobre la base previa:** Validaciones separadas por formulario en `validaciones.js`, enlace *Ver equipos* desde la tabla de clientes, estilos visuales para estados y `SET NAMES utf8mb4` en el SQL para conservar tildes en los estados.
+## Cómo funciona el sistema por dentro
 
-### Parte 4: Tolerancia a fallos y plan de pruebas
-- **Manejo centralizado de errores:** Incorporación de `config/errores.php` con `registrarError()` (registro en log del servidor), `mostrarErrorAmigable()` (mensajes claros sin exponer detalles técnicos) y `set_exception_handler()` para excepciones no capturadas.
-- **Conexión y transacciones seguras:** `config/conexion.php` integra `errores.php` con aviso controlado ante fallos de conexión; en `tickets_crud.php` las operaciones de apertura y actualización usan transacciones con `rollBack()` ante cualquier error.
-- **Validaciones y control de duplicados:** Límites de longitud en nombre y correo de clientes (120 caracteres), observaciones y campos de diagnóstico/trabajo, además de control de colisiones `23000` (`UNIQUE`) al registrar.
-- **Documentación de la etapa:** Plan de pruebas (`Plan_Pruebas.docx`), actualización del diseño detallado, guía del IDE y artículo, y cuarta bitácora (`BIT_04_GRUPO-E_09122026.docx`).
+La aplicación no usa un framework pesado ni rutas complejas: cada vista `.php` representa una pantalla funcional que incluye su archivo de lógica correspondiente (`logica/*_crud.php`) y `logica/utilidades.php`.
 
-## Estructura del código (`soporte_tecnico/`)
+1. **La vista recibe la petición (`GET` o `POST`):**
+   - Si llega un `POST` (por ejemplo, guardar un cliente, registrar un equipo, crear un ticket o actualizar un estado), la vista llama a la función correspondiente de `logica/`.
+   - La función valida los datos, ejecuta consultas preparadas en PDO (y transacciones cuando hay más de una escritura) y devuelve un arreglo asociativo con estructura `['ok' => bool, 'mensaje' => string]`.
+2. **La vista consulta los datos actualizados:**
+   - Después de procesar el `POST` (o en una carga normal por `GET`), la vista vuelve a consultar los registros vigentes para reflejar cambios o filtros en pantalla.
+3. **Renderizado seguro:**
+   - Los textos mostrados al usuario pasan por `e()` (basada en `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`) y los identificadores numéricos se fuerzan a `(int)`.
+
+---
+
+## Modelo relacional y reglas de negocio
+
+A nivel de dominio, el sistema trabaja sobre tres entidades principales y un historial de seguimiento:
+
+- **Cliente:** almacena identificación (`cedula`), nombre completo (`nombres`), contacto (`telefono`, `correo`) y fecha de registro. Se valida longitud y formato, evitando duplicados por restricciones `UNIQUE`.
+- **Equipo:** pertenece a un cliente (`id_cliente`) e identifica el dispositivo (`tipo_equipo`, `marca`, `modelo`, `numero_serie`) junto con `observaciones` iniciales. Desde la tabla de equipos se puede saltar directamente a abrir un ticket con ese equipo preseleccionado.
+- **Ticket:** se abre sobre un equipo (`id_equipo`) con `descripcion_falla`, un `estado_actual` y fechas de ingreso y cierre (`fecha_cierre`).
+  - **Regla de ticket activo único:** un equipo no puede tener más de un ticket abierto/en curso simultáneamente (mientras su estado sea distinto de *Entregado*).
+  - **Estados permitidos (`ESTADOS_TICKET`):**
+    1. `Recibido`
+    2. `En diagnóstico`
+    3. `En reparación`
+    4. `Listo para entrega`
+    5. `Entregado` (`ESTADO_CIERRE`)
+  - **Regla de cierre y bloqueo:** al cambiar un ticket a *Entregado*, es obligatorio registrar el trabajo realizado, se asigna la fecha de cierre y el ticket queda cerrado para no admitir más cambios posteriores.
+- **Historial / Diagnósticos:** cada actualización de estado o avance guarda un registro cronológico con la fecha, el estado registrado, el detalle del diagnóstico/avance y el trabajo realizado.
+
+---
+
+## Estructura de carpetas y responsabilidad de cada archivo
 
 ```text
 soporte_tecnico/
 ├── assets/
 │   ├── css/
-│   │   └── styles.css
+│   │   └── styles.css                  # Diseño general, foco accesible, alertas, chips de estado y tablas
 │   └── js/
-│       └── validaciones.js
+│       └── validaciones.js             # Validaciones previas por formulario y confirmación al cerrar ticket
 ├── bd/
-│   └── bd_soporte_tecnico.sql
+│   └── bd_soporte_tecnico.sql          # Creación de base de datos, tablas, relaciones y utf8mb4
 ├── config/
-│   ├── conexion.php
-│   └── errores.php               (Parte 4)
+│   ├── conexion.php                    # Crea la instancia $pdo (PDO) y maneja fallos de conexión
+│   └── errores.php                     # Registra errores en log, muestra avisos limpios y captura excepciones
 ├── logica/
-│   ├── clientes_crud.php
-│   ├── equipos_crud.php          (Parte 3)
-│   ├── tickets_crud.php          (Parte 3)
-│   └── utilidades.php            (Parte 3)
+│   ├── clientes_crud.php               # registrarCliente(), listarClientes(), listarClientesBasico()
+│   ├── equipos_crud.php                # registrarEquipo(), listarEquipos()
+│   ├── tickets_crud.php                # crearTicket(), listarTickets(), obtenerTicket(), cambiarEstadoTicket(), listarHistorial()
+│   └── utilidades.php                  # ESTADOS_TICKET, ESTADO_CIERRE, e(), claseEstado()
 ├── vistas/
-│   ├── clientes/
-│   │   └── registrar_clientes.php
+│   ├── cligentes/
+│   │   └── registrar_clientes.php      # Alta de clientes, buscador y tabla con enlace a sus equipos
 │   ├── compartido/
-│   │   └── menu.php              (Parte 3)
+│   │   └── menu.php                    # Menú común con marca de vista activa (claseMenu, aria-current)
 │   ├── equipos/
-│   │   └── registrar_equipos.php       (Parte 3)
+│   │   └── registrar_equipos.php       # Alta de equipos, filtro por cliente y enlace "Abrir ticket"
 │   └── tickets/
-│       ├── registrar_tickets.php       (Parte 3)
-│       └── seguimiento_ticket.php      (Parte 3)
-├── index.html
+│       ├── registrar_tickets.php       # Apertura de tickets, filtro por estado y tabla general
+│       └── seguimiento_ticket.php      # Detalle del caso, formulario de cambio de estado e historial
+├── index.html                          # Portada descriptiva de secciones, flujo y referencia de estados
 └── README.md
