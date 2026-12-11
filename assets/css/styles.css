@@ -1,16 +1,17 @@
 /* ============================================================================
-    Archivo: assets/css/styles.css
-    Propósito: Estilos base limpios y legibles para formularios y tablas (RNF-01)
+   Archivo: assets/css/styles.css
+   Propósito: Estilos visuales, interfaz y responsividad del sistema de
+              soporte técnico (formularios, tablas, alertas y estados).
    ============================================================================ */
 
-/* Aplica caja de borde uniforme a todos los elementos */
+/* Caja de borde uniforme para todos los elementos */
 *,
 *::before,
 *::after {
     box-sizing: border-box;
 }
 
-/* Fondo general y tipografía limpia del sistema */
+/* Fondo general, tipografía y legibilidad base */
 body {
     font-family: "Segoe UI", Arial, Helvetica, sans-serif;
     margin: 0;
@@ -18,6 +19,16 @@ body {
     background-color: #eef2f7;
     color: #1f2937;
     line-height: 1.5;
+}
+
+/* Indicador de foco visible para teclado y accesibilidad */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
 }
 
 /* Contenedor principal centrado */
@@ -31,10 +42,11 @@ body {
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
-/* Barra de navegación principal */
+/* Barra de navegación principal centrada */
 .nav-principal {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 8px;
     margin-bottom: 20px;
     padding-bottom: 12px;
@@ -50,7 +62,6 @@ body {
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-/* Resalta enlace activo y paso del ratón */
 .nav-principal a:hover {
     background-color: #eff6ff;
     color: #1e40af;
@@ -61,7 +72,7 @@ body {
     color: #ffffff;
 }
 
-/* Campos de formulario */
+/* Campos y controles de formulario */
 .campo {
     margin-bottom: 14px;
 }
@@ -70,63 +81,11 @@ label {
     display: block;
     margin-bottom: 6px;
     font-weight: 600;
+    color: #1e293b;
 }
 
 input[type="text"],
-input[type="email"] {
-    width: 100%;
-    max-width: 420px;
-    padding: 8px 10px;
-    border: 1px solid #9ca3af;
-    border-radius: 6px;
-}
-
-button {
-    padding: 8px 14px;
-    cursor: pointer;
-    border-radius: 6px;
-}
-
-/* Tablas de datos */
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 16px;
-}
-
-th, td {
-    border: 1px solid #d1d5db;
-    padding: 8px 10px;
-    text-align: left;
-}
-
-th {
-    background-color: #e5e7eb;
-}
-
-/* Mensajes de alerta */
-.alerta {
-    padding: 10px 12px;
-    margin-bottom: 16px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-}
-
-.alerta-ok {
-    background-color: #ecfdf5;
-    border-color: #6ee7b7;
-}
-
-.alerta-error {
-    background-color: #fef2f2;
-    border-color: #fca5a5;
-}
-
-/* ----------------------------------------------------------------------------
-   Parte 3: estilos para listas desplegables, áreas de texto, detalle del
-   ticket y etiquetas de color según el estado
-   ---------------------------------------------------------------------------- */
-
+input[type="email"],
 select,
 textarea {
     width: 100%;
@@ -134,41 +93,148 @@ textarea {
     padding: 8px 10px;
     border: 1px solid #9ca3af;
     border-radius: 6px;
+    background-color: #ffffff;
+    color: #111827;
     font-family: inherit;
-    font-size: inherit;
+    font-size: 0.96rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* El filtro de las tablas va en una sola línea, no a todo el ancho */
+input[type="text"]:focus,
+input[type="email"]:focus,
+select:focus,
+textarea:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    outline: none;
+}
+
+textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+/* Selectores de filtro en línea no ocupan todo el ancho */
 form[method="GET"] select {
     width: auto;
+    min-width: 180px;
 }
 
-/* Tres columnas con los datos de cliente, equipo y ticket */
+/* Botones principales */
+button {
+    padding: 8px 15px;
+    background-color: #1d4ed8;
+    color: #ffffff;
+    border: 1px solid #1d4ed8;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.94rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+button:hover {
+    background-color: #1e40af;
+    border-color: #1e40af;
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+/* Tablas de datos con soporte de desplazamiento en espacios reducidos */
+.tabla-responsive {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 16px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    background-color: #ffffff;
+}
+
+.tabla-responsive table {
+    margin-top: 0;
+}
+
+th,
+td {
+    border: 1px solid #d1d5db;
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+}
+
+th {
+    background-color: #e5e7eb;
+    color: #111827;
+    font-weight: 700;
+}
+
+tbody tr:nth-child(even) {
+    background-color: #f9fafb;
+}
+
+tbody tr:hover {
+    background-color: #f1f5f9;
+}
+
+/* Mensajes de alerta (éxito y error) */
+.alerta {
+    padding: 11px 14px;
+    margin-bottom: 16px;
+    border: 1px solid transparent;
+    border-left-width: 4px;
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+.alerta-ok {
+    background-color: #ecfdf5;
+    border-color: #6ee7b7;
+    border-left-color: #059669;
+    color: #065f46;
+}
+
+.alerta-error {
+    background-color: #fef2f2;
+    border-color: #fca5a5;
+    border-left-color: #dc2626;
+    color: #991b1b;
+}
+
+/* Tarjetas de detalle (cliente, equipo, ticket) */
 .detalle {
     display: flex;
     flex-wrap: wrap;
     gap: 16px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
 }
 
 .detalle > div {
     flex: 1 1 220px;
-    padding: 10px 12px;
+    padding: 12px 14px;
     background-color: #f9fafb;
     border: 1px solid #e5e7eb;
-    border-radius: 6px;
+    border-radius: 8px;
 }
 
 .detalle h3 {
     margin-top: 0;
+    margin-bottom: 8px;
+    color: #0f172a;
 }
 
-/* Etiqueta de estado del ticket */
+/* Etiquetas visuales de estado de ticket */
 .estado {
     display: inline-block;
     padding: 3px 9px;
     font-size: 0.85em;
-    font-weight: bold;
+    font-weight: 700;
     border-radius: 999px;
     white-space: nowrap;
     vertical-align: middle;
@@ -181,10 +247,9 @@ form[method="GET"] select {
 .estado-entregado          { background-color: #1f2937; color: #ffffff; }
 
 /* ----------------------------------------------------------------------------
-   Estilos de portada y tarjetas de módulos (se adapta a pantalla dividida)
+   Portada y tarjetas descriptivas de secciones
    ---------------------------------------------------------------------------- */
 
-/* Cabecera de bienvenida en index.html */
 .encabezado-inicio {
     padding: 18px 20px;
     margin-bottom: 18px;
@@ -217,7 +282,6 @@ form[method="GET"] select {
     font-size: 0.96rem;
 }
 
-/* Tarjetas de acceso rápido a módulos */
 .tarjetas-modulos {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -234,16 +298,7 @@ form[method="GET"] select {
     background-color: #f8fafc;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
-    text-decoration: none;
     color: #1e293b;
-    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-}
-
-.tarjeta-modulo:hover {
-    transform: translateY(-2px);
-    border-color: #2563eb;
-    background-color: #ffffff;
-    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.12);
 }
 
 .badge-modulo {
@@ -261,20 +316,12 @@ form[method="GET"] select {
     color: #0f172a;
 }
 
-.tarjeta-modulo span:not(.badge-modulo):not(.ir-modulo) {
+.tarjeta-modulo p {
+    margin: 0;
     font-size: 0.9rem;
     color: #475569;
-    flex-grow: 1;
 }
 
-.ir-modulo {
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: #1d4ed8;
-    margin-top: 4px;
-}
-
-/* Separador y lista de pasos del flujo */
 .separador {
     border: 0;
     border-top: 1px solid #e2e8f0;
@@ -291,7 +338,6 @@ form[method="GET"] select {
     margin-bottom: 7px;
 }
 
-/* Bloque inferior con los chips de estados */
 .nota-estados {
     padding: 14px 16px;
     background-color: #f8fafc;
@@ -305,4 +351,28 @@ form[method="GET"] select {
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 8px;
+}
+
+/* Ajustes para pantallas pequeñas */
+@media (max-width: 640px) {
+    body {
+        padding: 12px 8px;
+    }
+
+    .contenedor {
+        padding: 16px 14px;
+        border-radius: 8px;
+    }
+
+    .encabezado-inicio h1 {
+        font-size: 1.3rem;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    select,
+    textarea,
+    button {
+        max-width: 100%;
+    }
 }

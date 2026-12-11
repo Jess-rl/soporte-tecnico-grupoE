@@ -1,16 +1,33 @@
 <?php
+// ============================================================================
+// Archivo: logica/equipos_crud.php
+// Propósito: Gestionar el registro y consulta de equipos asociados a clientes,
+//            validando integridad referencial, duplicados y errores SQL.
+// ============================================================================
 
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/clientes_crud.php';
 
+/**
+ * Calcula la longitud de una cadena de forma segura.
+ */
+function longitudTextoEquipo(string $valor): int
+{
+    return function_exists('mb_strlen') ? mb_strlen($valor, 'UTF-8') : strlen($valor);
+}
+
+/**
+ * Registra un nuevo equipo vinculándolo a un cliente existente.
+ */
 function registrarEquipo(PDO $pdo, array $datos): array
 {
-    $idCliente     = (int) ($datos['id_cliente'] ?? 0);
-    $tipoEquipo    = trim($datos['tipo_equipo'] ?? '');
-    $marca         = trim($datos['marca'] ?? '');
-    $modelo        = trim($datos['modelo'] ?? '');
-    $numeroSerie   = trim($datos['numero_serie'] ?? '');
-    $observaciones = trim($datos['observaciones'] ?? '');
+    $idCliente     = filter_var($datos['id_cliente'] ?? 0, FILTER_VALIDATE_INT);
+    $idCliente     = ($idCliente !== false && $idCliente > 0) ? $idCliente : 0;
+    $tipoEquipo    = trim((string)($datos['tipo_equipo'] ?? ''));
+    $marca         = trim((string)($datos['marca'] ?? ''));
+    $modelo        = trim((string)($datos['modelo'] ?? ''));
+    $numeroSerie   = trim((string)($datos['numero_serie'] ?? ''));
+    $observaciones = trim((string)($datos['observaciones'] ?? ''));
 
     if ($idCliente <= 0) {
         return ['ok' => false, 'mensaje' => 'Selecciona el cliente dueño del equipo.'];
@@ -21,20 +38,21 @@ function registrarEquipo(PDO $pdo, array $datos): array
     }
 
     if (
-        mb_strlen($tipoEquipo) > 60
-        || mb_strlen($marca) > 60
-        || mb_strlen($modelo) > 80
-        || mb_strlen($numeroSerie) > 100
+        longitudTextoEquipo($tipoEquipo) > 60
+        || longitudTextoEquipo($marca) > 60
+        || longitudTextoEquipo($modelo) > 80
+        || longitudTextoEquipo($numeroSerie) > 100
     ) {
         return ['ok' => false, 'mensaje' => 'Uno de los campos supera la longitud permitida.'];
     }
 
-    // Evita textos excesivos en observaciones aunque el campo sea TEXT
-    if (mb_strlen($observaciones) > 500) {
+    // Limita observaciones aunque la columna en BD sea TEXT para mantener consistencia en UI/BD
+    if (longitudTextoEquipo($observaciones) > 500) {
         return ['ok' => false, 'mensaje' => 'Las observaciones no pueden superar los 500 caracteres.'];
     }
 
     try {
+        // Verifica que el cliente exista antes de insertar el equipo
         $stmtCliente = $pdo->prepare('SELECT id_cliente FROM Clientes WHERE id_cliente = :id LIMIT 1');
         $stmtCliente->execute([':id' => $idCliente]);
 
@@ -42,6 +60,7 @@ function registrarEquipo(PDO $pdo, array $datos): array
             return ['ok' => false, 'mensaje' => 'El cliente seleccionado no existe.'];
         }
 
+        // Evita duplicar el mismo número de serie dentro de la misma marca
         $stmtExiste = $pdo->prepare(
             'SELECT id_equipo FROM Equipos WHERE marca = :marca AND numero_serie = :serie LIMIT 1'
         );
@@ -74,6 +93,9 @@ function registrarEquipo(PDO $pdo, array $datos): array
     }
 }
 
+/**
+ * Lista los equipos registrados junto con los datos del cliente asociado.
+ */
 function listarEquipos(PDO $pdo, int $idCliente = 0): array
 {
     $sql = 'SELECT e.id_equipo, e.tipo_equipo, e.marca, e.modelo, e.numero_serie, e.observaciones,
@@ -81,11 +103,16 @@ function listarEquipos(PDO $pdo, int $idCliente = 0): array
             FROM Equipos e
             INNER JOIN Clientes c ON c.id_cliente = e.id_cliente';
 
-    if ($idCliente > 0) {
-        $stmt = $pdo->prepare($sql . ' WHERE e.id_cliente = :id_cliente ORDER BY e.id_equipo DESC');
-        $stmt->execute([':id_cliente' => $idCliente]);
-        return $stmt->fetchAll();
-    }
+    try {
+        if ($idCliente > 0) {
+            $stmt = $pdo->prepare($sql . ' WHERE e.id_cliente = :id_cliente ORDER BY e.id_equipo DESC');
+            $stmt->execute([':id_cliente' => $idCliente]);
+            return $stmt->fetchAll();
+        }
 
-    return $pdo->query($sql . ' ORDER BY e.id_equipo DESC')->fetchAll();
+        return $pdo->query($sql . ' ORDER BY e.id_equipo DESC')->fetchAll();
+    } catch (PDOException $e) {
+        registrarError('Listar equipos', $e);
+        return [];
+    }
 }

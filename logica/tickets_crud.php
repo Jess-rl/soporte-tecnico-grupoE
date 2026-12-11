@@ -1,23 +1,40 @@
 <?php
+// ============================================================================
+// Archivo: logica/tickets_crud.php
+// Propósito: Gestionar la apertura, seguimiento, cambio de estado e historial
+//            de tickets de soporte técnico mediante transacciones y validación.
+// ============================================================================
 
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/equipos_crud.php';
 require_once __DIR__ . '/utilidades.php';
 
+/**
+ * Calcula la longitud de texto de forma segura.
+ */
+function longitudTextoTicket(string $valor): int
+{
+    return function_exists('mb_strlen') ? mb_strlen($valor, 'UTF-8') : strlen($valor);
+}
+
+/**
+ * Crea un ticket activo para un equipo y registra su primer evento en Diagnosticos.
+ */
 function crearTicket(PDO $pdo, array $datos): array
 {
-    $idEquipo         = (int) ($datos['id_equipo'] ?? 0);
-    $descripcionFalla = trim($datos['descripcion_falla'] ?? '');
+    $idEquipo         = filter_var($datos['id_equipo'] ?? 0, FILTER_VALIDATE_INT);
+    $idEquipo         = ($idEquipo !== false && $idEquipo > 0) ? $idEquipo : 0;
+    $descripcionFalla = trim((string)($datos['descripcion_falla'] ?? ''));
 
     if ($idEquipo <= 0) {
         return ['ok' => false, 'mensaje' => 'Selecciona el equipo que ingresa a soporte.'];
     }
 
-    if (mb_strlen($descripcionFalla) < 10) {
+    if (longitudTextoTicket($descripcionFalla) < 10) {
         return ['ok' => false, 'mensaje' => 'Describe la falla con al menos 10 caracteres.'];
     }
 
-    if (mb_strlen($descripcionFalla) > 1000) {
+    if (longitudTextoTicket($descripcionFalla) > 1000) {
         return ['ok' => false, 'mensaje' => 'La descripción de la falla no puede superar los 1000 caracteres.'];
     }
 
@@ -29,7 +46,7 @@ function crearTicket(PDO $pdo, array $datos): array
             return ['ok' => false, 'mensaje' => 'El equipo seleccionado no existe.'];
         }
 
-        // Solo se permite un ticket activo por equipo a la vez
+        // Restricción de negocio: solo puede existir un ticket no cerrado por equipo
         $stmtAbierto = $pdo->prepare(
             'SELECT id_ticket FROM Tickets WHERE id_equipo = :id AND estado_actual <> :cierre LIMIT 1'
         );
@@ -43,6 +60,7 @@ function crearTicket(PDO $pdo, array $datos): array
             ];
         }
 
+        // Transacción para garantizar que el ticket y su historial inicial queden consistentes
         $pdo->beginTransaction();
 
         $stmtTicket = $pdo->prepare(
@@ -82,12 +100,20 @@ function crearTicket(PDO $pdo, array $datos): array
     }
 }
 
+/**
+ * Actualiza el estado de un ticket y guarda el diagnóstico/avance en Diagnosticos.
+ */
 function cambiarEstadoTicket(PDO $pdo, array $datos): array
 {
-    $idTicket           = (int) ($datos['id_ticket'] ?? 0);
-    $nuevoEstado        = trim($datos['nuevo_estado'] ?? '');
-    $detalleDiagnostico = trim($datos['detalle_diagnostico'] ?? '');
-    $trabajoRealizado   = trim($datos['trabajo_realizado'] ?? '');
+    $idTicket           = filter_var($datos['id_ticket'] ?? 0, FILTER_VALIDATE_INT);
+    $idTicket           = ($idTicket !== false && $idTicket > 0) ? $idTicket : 0;
+    $nuevoEstado        = trim((string)($datos['nuevo_estado'] ?? ''));
+    $detalleDiagnostico = trim((string)($datos['detalle_diagnostico'] ?? ''));
+    $trabajoRealizado   = trim((string)($datos['trabajo_realizado'] ?? ''));
+
+    if ($idTicket <= 0) {
+        return ['ok' => false, 'mensaje' => 'Selecciona un ticket válido para actualizar.'];
+    }
 
     if (!in_array($nuevoEstado, ESTADOS_TICKET, true)) {
         return ['ok' => false, 'mensaje' => 'El estado seleccionado no es válido.'];
@@ -97,11 +123,15 @@ function cambiarEstadoTicket(PDO $pdo, array $datos): array
         return ['ok' => false, 'mensaje' => 'Escribe el detalle del diagnóstico o avance.'];
     }
 
-    if (mb_strlen($detalleDiagnostico) > 1000) {
+    if ($nuevoEstado === ESTADO_CIERRE && $trabajoRealizado === '') {
+        return ['ok' => false, 'mensaje' => 'Indica el trabajo realizado antes de cerrar el ticket.'];
+    }
+
+    if (longitudTextoTicket($detalleDiagnostico) > 1000) {
         return ['ok' => false, 'mensaje' => 'El detalle del diagnóstico no puede superar los 1000 caracteres.'];
     }
 
-    if (mb_strlen($trabajoRealizado) > 1000) {
+    if (longitudTextoTicket($trabajoRealizado) > 1000) {
         return ['ok' => false, 'mensaje' => 'El trabajo realizado no puede superar los 1000 caracteres.'];
     }
 
@@ -144,6 +174,9 @@ function cambiarEstadoTicket(PDO $pdo, array $datos): array
     }
 }
 
+/**
+ * Inserta un registro en el historial de diagnósticos de un ticket.
+ */
 function registrarHistorial(PDO $pdo, int $idTicket, string $detalle, ?string $trabajo, string $estado): void
 {
     $stmt = $pdo->prepare(
@@ -158,6 +191,9 @@ function registrarHistorial(PDO $pdo, int $idTicket, string $detalle, ?string $t
     ]);
 }
 
+/**
+ * Lista los tickets junto con los datos básicos del equipo y cliente, filtrando por estado si aplica.
+ */
 function listarTickets(PDO $pdo, string $estado = ''): array
 {
     $sql = 'SELECT t.id_ticket, t.descripcion_falla, t.fecha_ingreso, t.estado_actual, t.fecha_cierre,
@@ -167,17 +203,29 @@ function listarTickets(PDO $pdo, string $estado = ''): array
             INNER JOIN Equipos e  ON e.id_equipo = t.id_equipo
             INNER JOIN Clientes c ON c.id_cliente = e.id_cliente';
 
-    if (in_array($estado, ESTADOS_TICKET, true)) {
-        $stmt = $pdo->prepare($sql . ' WHERE t.estado_actual = :estado ORDER BY t.id_ticket DESC');
-        $stmt->execute([':estado' => $estado]);
-        return $stmt->fetchAll();
-    }
+    try {
+        if (in_array($estado, ESTADOS_TICKET, true)) {
+            $stmt = $pdo->prepare($sql . ' WHERE t.estado_actual = :estado ORDER BY t.id_ticket DESC');
+            $stmt->execute([':estado' => $estado]);
+            return $stmt->fetchAll();
+        }
 
-    return $pdo->query($sql . ' ORDER BY t.id_ticket DESC')->fetchAll();
+        return $pdo->query($sql . ' ORDER BY t.id_ticket DESC')->fetchAll();
+    } catch (PDOException $e) {
+        registrarError('Listar tickets', $e);
+        return [];
+    }
 }
 
+/**
+ * Obtiene el detalle completo de un ticket específico por ID.
+ */
 function obtenerTicket(PDO $pdo, int $idTicket): ?array
 {
+    if ($idTicket <= 0) {
+        return null;
+    }
+
     $sql = 'SELECT t.id_ticket, t.descripcion_falla, t.fecha_ingreso, t.estado_actual, t.fecha_cierre,
                     e.id_equipo, e.tipo_equipo, e.marca, e.modelo, e.numero_serie,
                     c.id_cliente, c.nombres, c.cedula, c.telefono, c.correo
@@ -186,21 +234,39 @@ function obtenerTicket(PDO $pdo, int $idTicket): ?array
             INNER JOIN Clientes c ON c.id_cliente = e.id_cliente
             WHERE t.id_ticket = :id
             LIMIT 1';
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([':id' => $idTicket]);
-    $ticket = $stmt->fetch();
 
-    return $ticket ?: null;
+    try {
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([':id' => $idTicket]);
+        $ticket = $stmt->fetch();
+
+        return $ticket ?: null;
+    } catch (PDOException $e) {
+        registrarError('Obtener ticket', $e);
+        return null;
+    }
 }
 
+/**
+ * Lista el historial cronológico de diagnósticos y cambios de estado de un ticket.
+ */
 function listarHistorial(PDO $pdo, int $idTicket): array
 {
-    $stmt = $pdo->prepare(
-        'SELECT id_diagnostico, detalle_diagnostico, trabajo_realizado, estado_registrado, fecha_actualizacion
-        FROM Diagnosticos
-        WHERE id_ticket = :id
-        ORDER BY fecha_actualizacion ASC, id_diagnostico ASC'
-    );
-    $stmt->execute([':id' => $idTicket]);
-    return $stmt->fetchAll();
+    if ($idTicket <= 0) {
+        return [];
+    }
+
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT id_diagnostico, detalle_diagnostico, trabajo_realizado, estado_registrado, fecha_actualizacion
+            FROM Diagnosticos
+            WHERE id_ticket = :id
+            ORDER BY fecha_actualizacion ASC, id_diagnostico ASC'
+        );
+        $stmt->execute([':id' => $idTicket]);
+        return $stmt->fetchAll();
+    } catch (PDOException $e) {
+        registrarError('Listar historial de ticket', $e);
+        return [];
+    }
 }

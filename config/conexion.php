@@ -1,36 +1,43 @@
 <?php
 // ============================================================================
 // Archivo: config/conexion.php
-// Propósito: Establecer la conexión PDO hacia MySQL en el entorno local XAMPP
-// Parte 4: se carga el manejo de errores y, si la conexión falla, el detalle
-//          técnico se guarda en el log y al usuario se le muestra un aviso claro
+// Propósito: Establecer y validar la conexión PDO hacia MySQL.
+// Tolerancia a fallos: captura PDOException, registra el detalle técnico en
+//                      el log sin exponerlo al usuario y detiene el flujo si
+//                      la conexión no está disponible.
 // ============================================================================
 
-// (Parte 4) Cargamos primero el manejo de errores para que también cubra la conexión
+// Cargamos primero el manejo de errores para cubrir fallos desde el inicio
 require_once __DIR__ . '/errores.php';
 
-// Datos de conexión local para MySQL en XAMPP
-$host = 'localhost';
-$db   = 'bd_soporte_tecnico';
-$user = 'root';     // Usuario por defecto en XAMPP
-$pass = '';         // Contraseña vacía por defecto en XAMPP
-$charset = 'utf8mb4';
+// Configuración de conexión (toma variables de entorno si existen o usa valores locales por defecto)
+$host    = getenv('DB_HOST') ?: 'localhost';
+$db      = getenv('DB_NAME') ?: 'bd_soporte_tecnico';
+$user    = getenv('DB_USER') ?: 'root';
+$pass    = getenv('DB_PASS') ?: '';
+$charset = getenv('DB_CHARSET') ?: 'utf8mb4';
 
-// Cadena de conexión (DSN) y opciones de PDO
+// Cadena DSN y opciones seguras de PDO
 $dsn = "mysql:host={$host};dbname={$db};charset={$charset}";
 
 $options = [
-    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // Lanza excepciones si hay error SQL
-    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,       // Devuelve resultados como arreglo asociativo
-    PDO::ATTR_EMULATE_PREPARES   => false,                  // Usa consultas preparadas reales de MySQL
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // Lanza excepciones ante errores SQL
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,       // Devuelve filas como arreglos asociativos
+    PDO::ATTR_EMULATE_PREPARES   => false,                  // Usa sentencias preparadas nativas
+    PDO::ATTR_TIMEOUT            => 5,                      // Evita esperas colgadas si el servidor no responde
 ];
 
-// Intentamos abrir la conexión
+$pdo = null;
+
 try {
+    // Crea la instancia PDO e impone utf8mb4 en la sesión para evitar caracteres corruptos
     $pdo = new PDO($dsn, $user, $pass, $options);
+    $pdo->exec("SET NAMES {$charset}");
 } catch (PDOException $e) {
-    // (Parte 4) Antes se mostraba $e->getMessage() en pantalla, lo que revelaba datos del servidor.
-    // Ahora el detalle va al log de PHP y el usuario solo ve un aviso que puede entender.
+    // Registra el error técnico en el log del servidor y muestra un mensaje seguro al usuario
     registrarError('Conexión a la base de datos', $e);
-    mostrarErrorAmigable('No se pudo conectar con la base de datos. Verifica que MySQL esté encendido en XAMPP e inténtalo de nuevo.');
+    mostrarErrorAmigable(
+        'No se pudo establecer conexión con la base de datos en este momento. Verifica que el servicio de base de datos esté activo e inténtalo de nuevo.'
+    );
+    exit;
 }

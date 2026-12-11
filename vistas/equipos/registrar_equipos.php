@@ -1,19 +1,40 @@
 <?php
+// ============================================================================
+// Archivo: vistas/equipos/registrar_equipos.php
+// Propósito: Registrar equipos vinculados a clientes, filtrar el listado por
+//            cliente y enlazar cada equipo hacia la apertura de tickets.
+// ============================================================================
 
-// Carga la lógica de equipos y las funciones auxiliares compartidas
 require_once __DIR__ . '/../../logica/equipos_crud.php';
 require_once __DIR__ . '/../../logica/utilidades.php';
 
-$resultado = null;
-$idFiltroCliente = (int) ($_GET['id_cliente'] ?? 0);
+/** @var PDO|null $pdo */
+if (!($pdo instanceof PDO)) {
+    mostrarErrorAmigable('No hay conexión disponible con la base de datos.');
+}
 
-// Registra un equipo nuevo cuando se envía el formulario
+/** @var PDO $pdo */
+$resultado       = null;
+$idFiltroCliente = filter_var($_GET['id_cliente'] ?? 0, FILTER_VALIDATE_INT);
+$idFiltroCliente = ($idFiltroCliente !== false && $idFiltroCliente > 0) ? $idFiltroCliente : 0;
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $resultado = registrarEquipo($pdo, $_POST);
 }
 
 $clientes = listarClientesBasico($pdo);
-$equipos = listarEquipos($pdo, $idFiltroCliente);
+$equipos  = listarEquipos($pdo, $idFiltroCliente);
+
+// Conserva los valores ingresados solo cuando hubo error al guardar
+$conservarDatos = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($resultado === null || !$resultado['ok']));
+$valCliente     = $conservarDatos
+    ? (int) (filter_var($_POST['id_cliente'] ?? 0, FILTER_VALIDATE_INT) ?: 0)
+    : $idFiltroCliente;
+$valTipoEquipo  = $conservarDatos ? trim((string) ($_POST['tipo_equipo'] ?? '')) : '';
+$valMarca       = $conservarDatos ? trim((string) ($_POST['marca'] ?? '')) : '';
+$valModelo      = $conservarDatos ? trim((string) ($_POST['modelo'] ?? '')) : '';
+$valSerie       = $conservarDatos ? trim((string) ($_POST['numero_serie'] ?? '')) : '';
+$valObs         = $conservarDatos ? trim((string) ($_POST['observaciones'] ?? '')) : '';
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -30,7 +51,7 @@ $equipos = listarEquipos($pdo, $idFiltroCliente);
         <h1>Registro de Equipos</h1>
 
         <?php if ($resultado !== null): ?>
-            <p class="alerta <?php echo $resultado['ok'] ? 'alerta-ok' : 'alerta-error'; ?>">
+            <p class="alerta <?php echo $resultado['ok'] ? 'alerta-ok' : 'alerta-error'; ?>" role="alert">
                 <?php echo e($resultado['mensaje']); ?>
             </p>
         <?php endif; ?>
@@ -42,7 +63,7 @@ $equipos = listarEquipos($pdo, $idFiltroCliente);
                 <select id="id_cliente" name="id_cliente" required>
                     <option value="">Selecciona un cliente</option>
                     <?php foreach ($clientes as $cliente): ?>
-                        <?php $seleccionado = ((int) $cliente['id_cliente'] === $idFiltroCliente) ? 'selected' : ''; ?>
+                        <?php $seleccionado = ((int) $cliente['id_cliente'] === $valCliente) ? 'selected' : ''; ?>
                         <option value="<?php echo (int) $cliente['id_cliente']; ?>" <?php echo $seleccionado; ?>>
                             <?php echo e($cliente['nombres'] . ' (' . $cliente['cedula'] . ')'); ?>
                         </option>
@@ -52,27 +73,62 @@ $equipos = listarEquipos($pdo, $idFiltroCliente);
 
             <div class="campo">
                 <label for="tipo_equipo">Tipo de Equipo</label>
-                <input type="text" id="tipo_equipo" name="tipo_equipo" required maxlength="60" placeholder="Ej. Laptop, Impresora, PC de escritorio">
+                <input
+                    type="text"
+                    id="tipo_equipo"
+                    name="tipo_equipo"
+                    value="<?php echo e($valTipoEquipo); ?>"
+                    required
+                    maxlength="60"
+                    placeholder="Ej. Laptop, Impresora, PC de escritorio"
+                >
             </div>
 
             <div class="campo">
                 <label for="marca">Marca</label>
-                <input type="text" id="marca" name="marca" required maxlength="60">
+                <input
+                    type="text"
+                    id="marca"
+                    name="marca"
+                    value="<?php echo e($valMarca); ?>"
+                    required
+                    maxlength="60"
+                >
             </div>
 
             <div class="campo">
                 <label for="modelo">Modelo</label>
-                <input type="text" id="modelo" name="modelo" required maxlength="80">
+                <input
+                    type="text"
+                    id="modelo"
+                    name="modelo"
+                    value="<?php echo e($valModelo); ?>"
+                    required
+                    maxlength="80"
+                >
             </div>
 
             <div class="campo">
                 <label for="numero_serie">Número de Serie</label>
-                <input type="text" id="numero_serie" name="numero_serie" required maxlength="100">
+                <input
+                    type="text"
+                    id="numero_serie"
+                    name="numero_serie"
+                    value="<?php echo e($valSerie); ?>"
+                    required
+                    maxlength="100"
+                >
             </div>
 
             <div class="campo">
                 <label for="observaciones">Observaciones Iniciales</label>
-                <textarea id="observaciones" name="observaciones" rows="3" maxlength="500" placeholder="Estado físico, cargador, golpes o detalles visibles"></textarea>
+                <textarea
+                    id="observaciones"
+                    name="observaciones"
+                    rows="3"
+                    maxlength="500"
+                    placeholder="Estado físico, cargador, golpes o detalles visibles"
+                ><?php echo e($valObs); ?></textarea>
             </div>
 
             <button type="submit">Registrar Equipo</button>
@@ -98,40 +154,46 @@ $equipos = listarEquipos($pdo, $idFiltroCliente);
         </form>
 
         <!-- Listado de equipos y acceso para abrir ticket -->
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Cliente</th>
-                    <th>Cédula</th>
-                    <th>Equipo</th>
-                    <th>Marca / Modelo</th>
-                    <th>N.° Serie</th>
-                    <th>Observaciones</th>
-                    <th>Ticket</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if (empty($equipos)): ?>
+        <div class="tabla-responsive">
+            <table>
+                <thead>
                     <tr>
-                        <td colspan="8">No hay equipos registrados con este filtro.</td>
+                        <th>ID</th>
+                        <th>Cliente</th>
+                        <th>Cédula</th>
+                        <th>Equipo</th>
+                        <th>Marca / Modelo</th>
+                        <th>N.° Serie</th>
+                        <th>Observaciones</th>
+                        <th>Ticket</th>
                     </tr>
-                <?php else: ?>
-                    <?php foreach ($equipos as $equipo): ?>
+                </thead>
+                <tbody>
+                    <?php if (empty($equipos)): ?>
                         <tr>
-                            <td><?php echo (int) $equipo['id_equipo']; ?></td>
-                            <td><?php echo e($equipo['nombres']); ?></td>
-                            <td><?php echo e($equipo['cedula']); ?></td>
-                            <td><?php echo e($equipo['tipo_equipo']); ?></td>
-                            <td><?php echo e($equipo['marca'] . ' ' . $equipo['modelo']); ?></td>
-                            <td><?php echo e($equipo['numero_serie']); ?></td>
-                            <td><?php echo e($equipo['observaciones'] ?? 'Sin observaciones'); ?></td>
-                            <td><a href="../tickets/registrar_tickets.php?id_equipo=<?php echo (int) $equipo['id_equipo']; ?>">Abrir ticket</a></td>
+                            <td colspan="8">No hay equipos registrados con este filtro.</td>
                         </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
+                    <?php else: ?>
+                        <?php foreach ($equipos as $equipo): ?>
+                            <tr>
+                                <td><?php echo (int) $equipo['id_equipo']; ?></td>
+                                <td><?php echo e($equipo['nombres']); ?></td>
+                                <td><?php echo e($equipo['cedula']); ?></td>
+                                <td><?php echo e($equipo['tipo_equipo']); ?></td>
+                                <td><?php echo e($equipo['marca'] . ' ' . $equipo['modelo']); ?></td>
+                                <td><?php echo e($equipo['numero_serie']); ?></td>
+                                <td><?php echo e($equipo['observaciones'] ?? 'Sin observaciones'); ?></td>
+                                <td>
+                                    <a href="../tickets/registrar_tickets.php?id_equipo=<?php echo (int) $equipo['id_equipo']; ?>">
+                                        Abrir ticket
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
     </main>
 
     <script src="../../assets/js/validaciones.js"></script>
